@@ -3,8 +3,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        - VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+        - VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+        - VITE_SITE_NAME=${VITE_SITE_NAME}
+        - VITE_EXAMPLE_EMAIL=${VITE_EXAMPLE_EMAIL}
+        - VITE_EXAMPLE_PASSWORD=${VITE_EXAMPLE_PASSWORD}
+        - VITE_DEMO_DOMAIN=${VITE_DEMO_DOMAIN}
     ports:
-      - "3000:3000"
+      - "3000:80"
     restart: always
-    env_file:
-      - .env.local

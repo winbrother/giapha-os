@@ -1,55 +1,29 @@
-FROM oven/bun:1 AS base
-
-# Install dependencies only when needed
-FROM base AS deps
+FROM oven/bun:1 AS builder
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
+# Expose build-time variables for Vite compilation
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_SITE_NAME
+ARG VITE_EXAMPLE_EMAIL
+ARG VITE_EXAMPLE_PASSWORD
+ARG VITE_DEMO_DOMAIN
+
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_SITE_NAME=$VITE_SITE_NAME
+ENV VITE_EXAMPLE_EMAIL=$VITE_EXAMPLE_EMAIL
+ENV VITE_EXAMPLE_PASSWORD=$VITE_EXAMPLE_PASSWORD
+ENV VITE_DEMO_DOMAIN=$VITE_DEMO_DOMAIN
+
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-# Rebuild the source code only when needed
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the build.
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV BUILD_STANDALONE=1
-
 RUN bun run build
 
-# Production image, copy all the files and run next
-FROM base AS runner
-WORKDIR /app
-
-ENV NODE_ENV=production
-# Uncomment the following line in case you want to disable telemetry during runtime.
-ENV NEXT_TELEMETRY_DISABLED=1
-
-RUN groupadd --system --gid 1001 nodejs && \
-    useradd --system --uid 1001 --gid 1001 nextjs
-
-# Set the correct permission for prerender cache
-RUN mkdir .next && chown nextjs:nodejs .next
-
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-USER nextjs
-
-EXPOSE 3000
-
-ENV PORT=3000
-# set hostname to localhost
-ENV HOSTNAME="0.0.0.0"
-
-# server.js is created by next build from the standalone output
-# https://nextjs.org/docs/pages/api-reference/next-config-js/output
-CMD ["bun", "server.js"]
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
