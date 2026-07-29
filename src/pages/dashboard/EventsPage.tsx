@@ -4,11 +4,10 @@ import React, { useEffect, useState } from "react";
 import { MemberListProvider } from "@/context/MemberListContext";
 import EventsList from "@/components/EventsList";
 import MemberDetailModal from "@/components/modal/MemberDetailModal";
-import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 import { CustomEventRecord } from "@/utils/eventHelpers";
 
 export default function EventsPage() {
-  const { supabase } = useUser();
   const [persons, setPersons] = useState<any[]>([]);
   const [customEvents, setCustomEvents] = useState<CustomEventRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -16,12 +15,12 @@ export default function EventsPage() {
   const fetchData = async () => {
     try {
       const [personsRes, customEventsRes] = await Promise.all([
-        supabase
+        postgrestClient
           .from("persons")
           .select(
             "id, full_name, birth_year, birth_month, birth_day, death_year, death_month, death_day, death_lunar_year, death_lunar_month, death_lunar_day, is_deceased, avatar_url",
           ),
-        supabase
+        postgrestClient
           .from("custom_events")
           .select("id, name, content, event_date, location, created_by"),
       ]);
@@ -37,7 +36,7 @@ export default function EventsPage() {
 
   useEffect(() => {
     fetchData();
-  }, [supabase]);
+  }, []);
 
   if (loading) {
     return (

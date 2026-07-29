@@ -2,10 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import KinshipFinder from "@/components/KinshipFinder";
-import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 
 export default function KinshipPage() {
-  const { supabase } = useUser();
   const [persons, setPersons] = useState<any[]>([]);
   const [relationships, setRelationships] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -14,13 +13,13 @@ export default function KinshipPage() {
     const fetchData = async () => {
       try {
         const [personsRes, relsRes] = await Promise.all([
-          supabase
+          postgrestClient
             .from("persons")
             .select(
               "id, full_name, gender, birth_year, birth_order, generation, is_in_law, avatar_url",
             )
             .order("birth_year", { ascending: true, nullsFirst: false }),
-          supabase
+          postgrestClient
             .from("relationships")
             .select("type, person_a, person_b"),
         ]);
@@ -35,7 +34,7 @@ export default function KinshipPage() {
     };
 
     fetchData();
-  }, [supabase]);
+  }, []);
 
   if (loading) {
     return (

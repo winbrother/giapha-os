@@ -1,7 +1,7 @@
 "use client";
 
 import { CustomEventRecord } from "@/utils/eventHelpers";
-import { createClient } from "@/utils/supabase/client";
+import { postgrestClient } from "@/lib/postgrest";
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import {
   AlertCircle,
@@ -118,7 +118,6 @@ export default function CustomEventModal({
     setError(null);
 
     try {
-      const supabase = createClient();
       const payload = {
         name,
         event_date: eventDate,
@@ -128,13 +127,13 @@ export default function CustomEventModal({
 
       let resultError;
       if (eventToEdit) {
-        const { error: err } = await supabase
+        const { error: err } = await postgrestClient
           .from("custom_events")
           .update(payload)
           .eq("id", eventToEdit.id);
         resultError = err;
       } else {
-        const { error: err } = await supabase
+        const { error: err } = await postgrestClient
           .from("custom_events")
           .insert([payload]);
         resultError = err;
@@ -163,8 +162,7 @@ export default function CustomEventModal({
     setLoading(true);
     setError(null);
     try {
-      const supabase = createClient();
-      const { error: err } = await supabase
+      const { error: err } = await postgrestClient
         .from("custom_events")
         .delete()
         .eq("id", eventToEdit.id);

@@ -1,32 +1,17 @@
-import { createClient } from "@/utils/supabase/client";
-
 export async function uploadGalleryImage(file: File): Promise<{ url: string | null; error: Error | null }> {
   try {
-    const supabase = createClient();
-    
-    // Generate a unique filename using timestamp and a random string
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-    const filePath = `${fileName}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("gallery")
-      .upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (uploadError) {
-      throw uploadError;
-    }
-
-    const { data: publicUrlData } = supabase.storage
-      .from("gallery")
-      .getPublicUrl(filePath);
-
-    return { url: publicUrlData.publicUrl, error: null };
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve({ url: reader.result as string, error: null });
+      };
+      reader.onerror = (err) => {
+        resolve({ url: null, error: new Error("Failed to read image file: " + err) });
+      };
+      reader.readAsDataURL(file);
+    });
   } catch (error) {
-    console.error("Error uploading image:", error);
+    console.error("Error processing image file:", error);
     return { url: null, error: error as Error };
   }
 }

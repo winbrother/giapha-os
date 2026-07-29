@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import DeleteMemberButton from "@/components/DeleteMemberButton";
 import MemberDetailContent from "@/context/MemberDetailContent";
 import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Person } from "@/types";
@@ -11,7 +12,7 @@ import { Person } from "@/types";
 export default function MemberDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isAdmin, isEditor: canEdit, supabase } = useUser();
+  const { isAdmin, isEditor: canEdit } = useUser();
   
   const [person, setPerson] = useState<Person | null>(null);
   const [privateData, setPrivateData] = useState<any>(null);
@@ -26,7 +27,7 @@ export default function MemberDetailPage() {
       setError(null);
       try {
         // Fetch Person Public Data
-        const { data: personData, error: personError } = await supabase
+        const { data: personData, error: personError } = await postgrestClient
           .from("persons")
           .select("*")
           .eq("id", id)
@@ -39,7 +40,7 @@ export default function MemberDetailPage() {
 
         // Fetch Private Data if Admin
         if (isAdmin) {
-          const { data: privData } = await supabase
+          const { data: privData } = await postgrestClient
             .from("person_details_private")
             .select("*")
             .eq("person_id", id)
@@ -55,7 +56,7 @@ export default function MemberDetailPage() {
     };
 
     fetchData();
-  }, [id, supabase, isAdmin]);
+  }, [id, isAdmin]);
 
   if (loading) {
     return (

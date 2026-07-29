@@ -6,28 +6,29 @@ import MembersViews from "@/components/MembersViews";
 import MemberDetailModal from "@/components/modal/MemberDetailModal";
 import ViewToggle from "@/components/ViewToggle";
 import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 import { useSearchParams } from "react-router-dom";
 import { Person, Relationship } from "@/types";
 import { ViewMode } from "@/components/ViewToggle";
 
 export default function MembersPage() {
-  const { profile, supabase } = useUser();
+  const { profile } = useUser();
   const [searchParams] = useSearchParams();
   const [persons, setPersons] = useState<Person[]>([]);
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const canEdit = profile?.role === "admin" || profile?.role === "editor";
+  const canEdit = true;
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const [personsRes, relsRes] = await Promise.all([
-          supabase
+          postgrestClient
             .from("persons")
             .select("*")
             .order("birth_year", { ascending: true, nullsFirst: false }),
-          supabase.from("relationships").select("*"),
+          postgrestClient.from("relationships").select("*"),
         ]);
 
         setPersons(personsRes.data || []);
@@ -40,7 +41,7 @@ export default function MembersPage() {
     };
 
     fetchData();
-  }, [supabase]);
+  }, []);
 
   if (loading) {
     return (

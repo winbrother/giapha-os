@@ -4,8 +4,7 @@ import { Person } from "@/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Download, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import PersonSelector from "./PersonSelector";
-import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -120,7 +119,6 @@ function sanitizeCustomEvent(
 }
 
 export default function DataImportExport() {
-  const { supabase } = useUser();
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -143,7 +141,7 @@ export default function DataImportExport() {
         const step = 1000;
         
         while (true) {
-          const { data } = await supabase
+          const { data } = await postgrestClient
             .from("persons")
             .select("id, full_name, birth_year, gender, avatar_url, generation")
             .order("birth_year", { ascending: true, nullsFirst: false })
@@ -160,7 +158,7 @@ export default function DataImportExport() {
       }
     }
     fetchPersons();
-  }, [supabase]);
+  }, []);
 
   const clientExportData = async (exportRootId?: string): Promise<BackupPayload | { error: string }> => {
     const fetchAll = async (table: string, selectCols: string, orderBy: string) => {
@@ -168,7 +166,7 @@ export default function DataImportExport() {
       let from = 0;
       const step = 1000;
       while (true) {
-        const { data, error } = await supabase
+        const { data, error } = await postgrestClient
           .from(table)
           .select(selectCols)
           .order(orderBy, { ascending: true })
@@ -283,28 +281,28 @@ export default function DataImportExport() {
       return { error: "File backup trống — không có thành viên nào để phục hồi." };
     }
 
-    const { error: delEventsError } = await supabase
+    const { error: delEventsError } = await postgrestClient
       .from("custom_events")
       .delete()
       .neq("id", "00000000-0000-0000-0000-000000000000");
 
     if (delEventsError) return { error: "Lỗi khi xoá custom_events cũ: " + delEventsError.message };
 
-    const { error: delRelError } = await supabase
+    const { error: delRelError } = await postgrestClient
       .from("relationships")
       .delete()
       .neq("id", "00000000-0000-0000-0000-000000000000");
 
     if (delRelError) return { error: "Lỗi khi xoá relationships cũ: " + delRelError.message };
 
-    const { error: delPrivateError } = await supabase
+    const { error: delPrivateError } = await postgrestClient
       .from("person_details_private")
       .delete()
       .neq("person_id", "00000000-0000-0000-0000-000000000000");
 
     if (delPrivateError) return { error: "Lỗi khi xoá person_details_private cũ: " + delPrivateError.message };
 
-    const { error: delPersonsError } = await supabase
+    const { error: delPersonsError } = await postgrestClient
       .from("persons")
       .delete()
       .neq("id", "00000000-0000-0000-0000-000000000000");
@@ -316,7 +314,7 @@ export default function DataImportExport() {
 
     for (let i = 0; i < personsToInsert.length; i += CHUNK) {
       const chunk = personsToInsert.slice(i, i + CHUNK);
-      const { error } = await supabase.from("persons").insert(chunk);
+      const { error } = await postgrestClient.from("persons").insert(chunk);
       if (error) return { error: `Lỗi khi import persons (chunk ${i / CHUNK + 1}): ${error.message}` };
     }
 
@@ -326,7 +324,7 @@ export default function DataImportExport() {
 
     for (let i = 0; i < relationshipsToInsert.length; i += CHUNK) {
       const chunk = relationshipsToInsert.slice(i, i + CHUNK);
-      const { error } = await supabase.from("relationships").insert(chunk);
+      const { error } = await postgrestClient.from("relationships").insert(chunk);
       if (error) return { error: `Lỗi khi import relationships (chunk ${i / CHUNK + 1}): ${error.message}` };
     }
 
@@ -335,7 +333,7 @@ export default function DataImportExport() {
     if (privateDetails.length > 0) {
       for (let i = 0; i < privateDetails.length; i += CHUNK) {
         const chunk = privateDetails.slice(i, i + CHUNK);
-        const { error } = await supabase.from("person_details_private").insert(chunk);
+        const { error } = await postgrestClient.from("person_details_private").insert(chunk);
         if (error) return { error: `Lỗi khi import person_details_private (chunk ${i / CHUNK + 1}): ${error.message}` };
       }
       privateDetailsCount = privateDetails.length;
@@ -346,7 +344,7 @@ export default function DataImportExport() {
     if (customEvents.length > 0) {
       for (let i = 0; i < customEvents.length; i += CHUNK) {
         const chunk = customEvents.slice(i, i + CHUNK);
-        const { error } = await supabase.from("custom_events").insert(chunk);
+        const { error } = await postgrestClient.from("custom_events").insert(chunk);
         if (error) return { error: `Lỗi khi import custom_events (chunk ${i / CHUNK + 1}): ${error.message}` };
       }
       customEventsCount = customEvents.length;

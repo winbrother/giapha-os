@@ -2,11 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import FamilyStats from "@/components/FamilyStats";
-import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 import { Person, Relationship } from "@/types";
 
 export default function StatsPage() {
-  const { supabase } = useUser();
   const [persons, setPersons] = useState<Person[]>([]);
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [loading, setLoading] = useState(true);
@@ -15,8 +14,8 @@ export default function StatsPage() {
     const fetchData = async () => {
       try {
         const [personsRes, relsRes] = await Promise.all([
-          supabase.from("persons").select("*"),
-          supabase.from("relationships").select("*"),
+          postgrestClient.from("persons").select("*"),
+          postgrestClient.from("relationships").select("*"),
         ]);
         setPersons(personsRes.data || []);
         setRelationships(relsRes.data || []);
@@ -28,7 +27,7 @@ export default function StatsPage() {
     };
 
     fetchData();
-  }, [supabase]);
+  }, []);
 
   if (loading) {
     return (

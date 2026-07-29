@@ -3,7 +3,7 @@
 import { AlertCircle, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createClient } from "@/utils/supabase/client";
+import { postgrestClient } from "@/lib/postgrest";
 
 interface DeleteMemberButtonProps {
   memberId: string;
@@ -17,7 +17,6 @@ export default function DeleteMemberButton({
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const supabase = createClient();
 
   const handleDelete = async () => {
     if (
@@ -31,28 +30,8 @@ export default function DeleteMemberButton({
     setIsDeleting(true);
     setError(null);
     try {
-      // 1. Get current user profile
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setError("Vui lòng đăng nhập để thực hiện.");
-        setIsDeleting(false);
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (profile?.role !== "admin" && profile?.role !== "editor") {
-        setError("Từ chối truy cập. Chỉ Admin hoặc Editor mới có quyền xoá hồ sơ.");
-        setIsDeleting(false);
-        return;
-      }
-
-      // 2. Check for existing relationships
-      const { data: relationships, error: relationshipError } = await supabase
+      // Check for existing relationships before deleting
+      const { data: relationships, error: relationshipError } = await postgrestClient
         .from("relationships")
         .select("id")
         .or(`person_a.eq.${memberId},person_b.eq.${memberId}`)
@@ -73,8 +52,8 @@ export default function DeleteMemberButton({
         return;
       }
 
-      // 3. Delete the member
-      const { error: deleteError } = await supabase
+      // Delete the member
+      const { error: deleteError } = await postgrestClient
         .from("persons")
         .delete()
         .eq("id", memberId);
@@ -86,7 +65,7 @@ export default function DeleteMemberButton({
         return;
       }
 
-      // 4. Success -> Redirect
+      // Success → Redirect
       navigate("/dashboard/members");
     } catch (err) {
       console.error("Delete failed:", err);

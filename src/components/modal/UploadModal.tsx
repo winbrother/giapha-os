@@ -1,7 +1,7 @@
 "use client";
 
-import { uploadGalleryImage } from "@/utils/supabase/storage";
-import { createClient } from "@/utils/supabase/client";
+import { uploadGalleryImage } from "@/utils/galleryStorage";
+import { postgrestClient } from "@/lib/postgrest";
 import { X, UploadCloud, Loader2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -107,9 +107,6 @@ export default function UploadModal({
         finalUrl = url;
       }
 
-      // 2. Save to database
-      const supabase = createClient();
-      const { data: userData } = await supabase.auth.getUser();
 
       const itemData = {
         title,
@@ -120,17 +117,17 @@ export default function UploadModal({
 
       if (initialData) {
         // Update
-        const { error: dbError } = await supabase
+        const { error: dbError } = await postgrestClient
           .from("gallery_items")
           .update(itemData)
           .eq("id", initialData.id);
         if (dbError) throw dbError;
       } else {
         // Insert
-        const { error: dbError } = await supabase.from("gallery_items").insert([
+        const { error: dbError } = await postgrestClient.from("gallery_items").insert([
           {
             ...itemData,
-            created_by: userData?.user?.id || null,
+            created_by: null,
           },
         ]);
         if (dbError) throw dbError;

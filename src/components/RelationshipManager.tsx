@@ -4,7 +4,7 @@ import { MemberListContext, useMemberListView } from "@/context/MemberListContex
 import { Person, RelationshipType } from "@/types";
 import { formatDisplayDate } from "@/utils/dateHelpers";
 import { getAvatarBg } from "@/utils/styleHelprs";
-import { createClient } from "@/utils/supabase/client";
+import { postgrestClient } from "@/lib/postgrest";
 import { useNavigate } from "react-router-dom";
 import { useCallback, useContext, useEffect, useState } from "react";
 import DefaultAvatar from "./DefaultAvatar";
@@ -38,9 +38,6 @@ export default function RelationshipManager({
   isAdmin,
   canEdit = false,
   onStatsLoaded,
-  onRefresh,
-}: RelationshipManagerProps) {
-  const supabase = createClient();
   const memberListContext = useContext(MemberListContext);
   const { setMemberModalId } = useMemberListView();
   const navigate = useNavigate();
@@ -109,12 +106,12 @@ export default function RelationshipManager({
     try {
       // Get all relationships where this person involved
       // This is a bit complex because we need to check both a and b columns
-      const { data: relsA, error: errA } = await supabase
+      const { data: relsA, error: errA } = await postgrestClient
         .from("relationships")
         .select(`*, target:persons!person_b(*)`) // if I am A, target is B
         .eq("person_a", personId);
 
-      const { data: relsB, error: errB } = await supabase
+      const { data: relsB, error: errB } = await postgrestClient
         .from("relationships")
         .select(`*, target:persons!person_a(*)`) // if I am B, target is A
         .eq("person_b", personId);
@@ -124,7 +121,7 @@ export default function RelationshipManager({
       const formattedRels: EnrichedRelationship[] = [];
 
       // Process Rels where I am Person A
-      relsA?.forEach((r) => {
+      relsA?.forEach((r: any) => {
         let direction: "parent" | "child" | "spouse" = "spouse";
         if (r.type === "marriage") direction = "spouse";
         else if (r.type === "biological_child" || r.type === "adopted_child")
@@ -140,7 +137,7 @@ export default function RelationshipManager({
       });
 
       // Process Rels where I am Person B
-      relsB?.forEach((r) => {
+      relsB?.forEach((r: any) => {
         let direction: "parent" | "child" | "spouse" = "spouse";
         if (r.type === "marriage") direction = "spouse";
         else if (r.type === "biological_child" || r.type === "adopted_child")
@@ -161,7 +158,7 @@ export default function RelationshipManager({
         .map((r) => r.targetPerson.id);
 
       if (childrenIds.length > 0) {
-        const { data: childrenMarriages } = await supabase
+        const { data: childrenMarriages } = await postgrestClient
           .from("relationships")
           .select(
             `*, person_a_data:persons!person_a(*), person_b_data:persons!person_b(*)`,
@@ -172,7 +169,7 @@ export default function RelationshipManager({
           );
 
         if (childrenMarriages) {
-          childrenMarriages.forEach((m) => {
+          childrenMarriages.forEach((m: any) => {
             const isAChild = childrenIds.includes(m.person_a);
             const childPerson = isAChild ? m.person_a_data : m.person_b_data;
             const spousePerson = isAChild ? m.person_b_data : m.person_a_data;
@@ -226,7 +223,7 @@ export default function RelationshipManager({
         let paternalGrandchildren = 0;
         let maternalGrandchildren = 0;
         if (childrenIds.length > 0) {
-          const { data: grandchildrenData } = await supabase
+          const { data: grandchildrenData } = await postgrestClient
             .from("relationships")
             .select("id, person_a")
             .in("type", ["biological_child", "adopted_child"])
@@ -246,10 +243,10 @@ export default function RelationshipManager({
               )
               .map((r) => r.targetPerson.id);
 
-            paternalGrandchildren = grandchildrenData.filter((g) =>
+            paternalGrandchildren = grandchildrenData.filter((g: any) =>
               maleChildrenIds.includes(g.person_a),
             ).length;
-            maternalGrandchildren = grandchildrenData.filter((g) =>
+            maternalGrandchildren = grandchildrenData.filter((g: any) =>
               femaleChildrenIds.includes(g.person_a),
             ).length;
           }
@@ -272,7 +269,7 @@ export default function RelationshipManager({
     } finally {
       setLoading(false);
     }
-  }, [personId, supabase, onStatsLoaded]);
+  }, [personId, postgrestClient, onStatsLoaded]);
 
   useEffect(() => {
     fetchRelationships();
@@ -286,7 +283,7 @@ export default function RelationshipManager({
         return;
       }
 
-      const { data } = await supabase
+      const { data } = await postgrestClient
         .from("persons")
         .select("*")
         .ilike("full_name", `%${searchTerm}%`)
@@ -298,13 +295,13 @@ export default function RelationshipManager({
 
     const timeoutId = setTimeout(searchPeople, 300);
     return () => clearTimeout(timeoutId);
-  }, [searchTerm, personId, supabase]);
+  }, [searchTerm, personId, postgrestClient]);
 
   // Fetch recent members when opening Add form
   useEffect(() => {
     if (isAdding && recentMembers.length === 0) {
       const fetchRecent = async () => {
-        const { data } = await supabase
+        const { data } = await postgrestClient
           .from("persons")
           .select("*")
           .neq("id", personId)
@@ -314,7 +311,7 @@ export default function RelationshipManager({
       };
       fetchRecent();
     }
-  }, [isAdding, personId, supabase, recentMembers.length]);
+  }, [isAdding, personId, postgrestClient, recentMembers.length]);
 
   const handleAddRelationship = async () => {
     if (!selectedTargetId) return;
@@ -348,7 +345,7 @@ export default function RelationshipManager({
       if (newRelDirection === "spouse") type = "marriage";
       else if (newRelType === "adopted_child") type = "adopted_child";
 
-      const { error } = await supabase.from("relationships").insert({
+      const { error } = await postgrestClient.from("relationships").insert({
         person_a: personA,
         person_b: personB,
         type: type,
@@ -359,7 +356,7 @@ export default function RelationshipManager({
 
       // Auto-update target person generation and is_in_law if currently missing
       try {
-        const { data: targetPerson } = await supabase
+        const { data: targetPerson } = await postgrestClient
           .from("persons")
           .select("generation, is_in_law")
           .eq("id", selectedTargetId)
@@ -388,7 +385,7 @@ export default function RelationshipManager({
           }
 
           if (Object.keys(updates).length > 0) {
-            await supabase
+            await postgrestClient
               .from("persons")
               .update(updates)
               .eq("id", selectedTargetId);
@@ -457,7 +454,7 @@ export default function RelationshipManager({
           if (!isNaN(order)) personPayload.birth_order = order;
         }
 
-        const { data: newPersonData, error: insertError } = await supabase
+        const { data: newPersonData, error: insertError } = await postgrestClient
           .from("persons")
           .insert(personPayload)
           .select("id")
@@ -471,7 +468,7 @@ export default function RelationshipManager({
         const newChildId = newPersonData.id;
 
         // 2. Insert Relationship to Main Person (parent)
-        await supabase.from("relationships").insert({
+        await postgrestClient.from("relationships").insert({
           person_a: personId,
           person_b: newChildId,
           type: "biological_child",
@@ -479,7 +476,7 @@ export default function RelationshipManager({
 
         // 3. Insert Relationship to Second Parent (spouse), if selected
         if (selectedSpouseId && selectedSpouseId !== "unknown") {
-          await supabase.from("relationships").insert({
+          await postgrestClient.from("relationships").insert({
             person_a: selectedSpouseId,
             person_b: newChildId,
             type: "biological_child",
@@ -561,7 +558,7 @@ export default function RelationshipManager({
       }
 
       // 1. Insert Person
-      const { data: newPersonData, error: insertError } = await supabase
+      const { data: newPersonData, error: insertError } = await postgrestClient
         .from("persons")
         .insert(personPayload)
         .select("id")
@@ -572,7 +569,7 @@ export default function RelationshipManager({
       const newSpouseId = newPersonData.id;
 
       // 2. Insert Marriage Relationship
-      const { error: relError } = await supabase.from("relationships").insert({
+      const { error: relError } = await postgrestClient.from("relationships").insert({
         person_a: personId,
         person_b: newSpouseId,
         type: "marriage",
@@ -599,7 +596,7 @@ export default function RelationshipManager({
   const handleDelete = async (relId: string) => {
     if (!confirm("Bạn có chắc chắn muốn xóa mối quan hệ này?")) return;
     try {
-      const { error } = await supabase
+      const { error } = await postgrestClient
         .from("relationships")
         .delete()
         .eq("id", relId);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Person, Relationship } from "@/types";
-import { createClient } from "@/utils/supabase/client";
+import { postgrestClient } from "@/lib/postgrest";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -269,8 +269,6 @@ export default function LineageManager({
   persons,
   relationships,
 }: LineageManagerProps) {
-  const supabase = createClient();
-
   const [updates, setUpdates] = useState<ComputedUpdate[] | null>(null);
   const [computing, setComputing] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -340,10 +338,10 @@ export default function LineageManager({
       const CHUNK = 20;
       for (let i = 0; i < changedOnly.length; i += CHUNK) {
         const chunk = changedOnly.slice(i, i + CHUNK);
-        // Update each person individually (Supabase doesn't support bulk upsert with different values easily)
+        // Update each person individually
         await Promise.all(
           chunk.map((u) =>
-            supabase
+            postgrestClient
               .from("persons")
               .update({
                 generation: u.new_generation,

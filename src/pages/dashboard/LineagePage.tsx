@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useUser } from '@/components/UserProvider'
+import { postgrestClient } from '@/lib/postgrest'
 import LineageManager from '@/components/LineageManager'
 import { Person, Relationship } from '@/types'
 
 export default function LineagePage() {
-  const { isAdmin, supabase } = useUser()
+  const { isAdmin } = useUser()
   const [persons, setPersons] = useState<Person[]>([])
   const [relationships, setRelationships] = useState<Relationship[]>([])
   const [loadingData, setLoadingData] = useState(true)
@@ -16,14 +17,14 @@ export default function LineagePage() {
 
     async function fetchData() {
       try {
-        const { data: personsData, error: personsError } = await supabase
+        const { data: personsData, error: personsError } = await postgrestClient
           .from('persons')
           .select('*')
           .order('birth_year', { ascending: true, nullsFirst: false })
 
         if (personsError) throw personsError
 
-        const { data: relsData, error: relsError } = await supabase
+        const { data: relsData, error: relsError } = await postgrestClient
           .from('relationships')
           .select('*')
 
@@ -40,7 +41,7 @@ export default function LineagePage() {
     }
 
     fetchData()
-  }, [isAdmin, supabase])
+  }, [isAdmin])
 
   if (!isAdmin) {
     return <Navigate to="/dashboard" replace />

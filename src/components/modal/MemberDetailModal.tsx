@@ -9,6 +9,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { useMemberListView } from "@/context/MemberListContext";
 import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 
 export default function MemberDetailModal() {
   const {
@@ -17,7 +18,7 @@ export default function MemberDetailModal() {
     showCreateMember,
     setShowCreateMember,
   } = useMemberListView();
-  const { isAdmin, isEditor: canEdit, supabase } = useUser();
+  const { isAdmin, isEditor: canEdit } = useUser();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -43,37 +44,35 @@ export default function MemberDetailModal() {
       setError(null);
       try {
         // 1. Fetch Person Public Data
-        const { data: personData, error: personError } = await supabase
+        const { data: personData, error: personError } = await postgrestClient
           .from("persons")
           .select("*")
           .eq("id", id)
           .single();
 
         if (personError || !personData) {
-          throw new Error("Không thể tải thông tin thành viên.");
+          throw new Error("Không tìm thấy thành viên.");
         }
+
         setPerson(personData);
 
-        // 2. Fetch Private Data if Admin
+        // 2. Fetch private details if Admin
         if (isAdmin) {
-          const { data: privData } = await supabase
+          const { data: privData } = await postgrestClient
             .from("person_details_private")
             .select("*")
             .eq("person_id", id)
             .single();
-          setPrivateData(privData || {});
-        } else {
-          setPrivateData(null);
+          setPrivateData(privData || null);
         }
-      } catch (err) {
-        console.error("Error fetching member details:", err);
-        // @ts-expect-error - err is caught as unknown, but we check for message
-        setError(err?.message || "Đã xảy ra lỗi hệ thống.");
+      } catch (err: unknown) {
+        console.error("Error loading member detail:", err);
+        setError(err instanceof Error ? err.message : "Đã xảy ra lỗi.");
       } finally {
         setLoading(false);
       }
     },
-    [isAdmin, supabase],
+    [isAdmin],
   );
 
   // Sync state with URL parameter or create mode

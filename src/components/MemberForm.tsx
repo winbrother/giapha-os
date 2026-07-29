@@ -1,7 +1,7 @@
 "use client";
 
 import { Gender, Person } from "@/types";
-import { createClient } from "@/utils/supabase/client";
+import { postgrestClient } from "@/lib/postgrest";
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import {
   AlertCircle,
@@ -36,8 +36,6 @@ export default function MemberForm({
   onSuccess,
   onCancel,
 }: MemberFormProps) {
-  const navigate = useNavigate();
-  const supabase = createClient();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -332,7 +330,7 @@ export default function MemberForm({
 
       // For a new member, we must insert first to get the ID for the avatar filename
       if (!isEditing || !currentPersonId) {
-        const { data: newPerson, error: createError } = await supabase
+        const { data: newPerson, error: createError } = await postgrestClient
           .from("persons")
           .insert(getPersonData(currentAvatarUrl || null))
           .select()
@@ -341,7 +339,7 @@ export default function MemberForm({
         currentPersonId = newPerson.id;
       } else {
         // Update existing member info first
-        const { error: updateError } = await supabase
+        const { error: updateError } = await postgrestClient
           .from("persons")
           .update(getPersonData(currentAvatarUrl || null))
           .eq("id", currentPersonId);
@@ -350,58 +348,45 @@ export default function MemberForm({
 
       // 2. Handle Avatar Upload if a new file is selected (now we have currentPersonId)
       if (avatarFile && currentPersonId) {
-        const fileExt = avatarFile.name.split(".").pop();
-        const slugName = slugify(fullName);
-        const fileName = `${currentPersonId}_${slugName}.${fileExt}`;
-        const filePath = `${fileName}`;
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = (e) => reject(e);
+          reader.readAsDataURL(avatarFile);
+        });
 
-        const { error: uploadError } = await supabase.storage
-          .from("avatars")
-          .upload(filePath, avatarFile, { upsert: true });
+        currentAvatarUrl = dataUrl;
 
-        if (uploadError) throw uploadError;
-
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from("avatars").getPublicUrl(filePath);
-
-        currentAvatarUrl = publicUrl;
-
-        // Update the person with the final avatar URL
-        const { error: updateAvatarError } = await supabase
+        // Update the person with the new avatar URL
+        const { error: updateAvatarError } = await postgrestClient
           .from("persons")
           .update({ avatar_url: currentAvatarUrl })
           .eq("id", currentPersonId);
-        if (updateAvatarError) throw updateAvatarError;
+
+        if (updateAvatarError) {
+          console.error("Error updating avatar URL:", updateAvatarError);
+        }
       }
 
-      // 3. Upsert private data (only if admin and currentPersonId exists)
+      // 3. Handle Private Details (Admin Only)
       if (isAdmin && currentPersonId) {
-        const normalizedData = {
+        const privatePayload = {
           person_id: currentPersonId,
-          phone_number: phoneNumber?.trim() || null,
-          occupation: occupation?.trim() || null,
-          current_residence: currentResidence?.trim() || null,
+          phone_number: phoneNumber || null,
+          occupation: occupation || null,
+          current_residence: currentResidence || null,
         };
 
-        const hasData =
-          normalizedData.phone_number ||
-          normalizedData.occupation ||
-          normalizedData.current_residence;
-
-        if (hasData) {
-          const { error } = await supabase
+        if (isEditing) {
+          const { error } = await postgrestClient
             .from("person_details_private")
-            .upsert(normalizedData);
-
-          if (error) throw error;
+            .upsert(privatePayload);
+          if (error) console.error("Error updating private details:", error);
         } else {
-          const { error } = await supabase
+          const { error } = await postgrestClient
             .from("person_details_private")
-            .delete()
-            .eq("person_id", currentPersonId);
-
-          if (error) throw error;
+            .insert(privatePayload);
+          if (error) console.error("Error inserting private details:", error);
         }
       }
       // After save: use callback if provided, otherwise fall back to page navigation
@@ -614,37 +599,7 @@ export default function MemberForm({
                   {avatarPreview && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        // If there is an existing URL from Supabase, try to extract the file path to delete it
-                        if (
-                          initialData?.avatar_url &&
-                          avatarUrl === initialData.avatar_url
-                        ) {
-                          try {
-                            // Extract just the filename from the end of the URL
-                            const fileName = initialData.avatar_url
-                              .split("/")
-                              .pop();
-                            if (fileName) {
-                              const { error: removeError } =
-                                await supabase.storage
-                                  .from("avatars")
-                                  .remove([fileName]);
-                              if (removeError) {
-                                console.error(
-                                  "Error removing avatar from storage:",
-                                  removeError,
-                                );
-                              }
-                            }
-                          } catch (err) {
-                            console.error(
-                              "Failed to parse avatar URL for deletion",
-                              err,
-                            );
-                          }
-                        }
-
+                      onClick={() => {
                         setAvatarUrl("");
                         setAvatarFile(null);
                         setAvatarPreview(null);

@@ -1,18 +1,25 @@
 "use client";
 
+import { postgrestClient } from "@/lib/postgrest";
 import { Profile } from "@/types";
-import { createClient } from "@/utils/supabase/client";
-import { User, SupabaseClient } from "@supabase/supabase-js";
-import { createContext, useContext, ReactNode, useMemo, useState, useEffect } from "react";
+import { createContext, useContext, ReactNode, useMemo } from "react";
 
 interface UserState {
-  user: User | null;
-  profile: Profile | null;
+  user: { id: string; email: string };
+  profile: Profile;
   isAdmin: boolean;
   isEditor: boolean;
-  supabase: SupabaseClient;
   loading: boolean;
 }
+
+const defaultUser = { id: "default", email: "admin@local" };
+const defaultProfile: Profile = {
+  id: "default",
+  role: "admin",
+  is_active: true,
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+};
 
 const UserContext = createContext<UserState | undefined>(undefined);
 
@@ -21,80 +28,16 @@ export function UserProvider({
 }: {
   children: ReactNode;
 }) {
-  const supabase = useMemo(() => createClient(), []);
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-
-  const fetchProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-      if (error) {
-        console.error("Error fetching profile:", error);
-        setProfile(null);
-      } else {
-        setProfile(data as Profile);
-      }
-    } catch (e) {
-      console.error("Error in fetchProfile:", e);
-      setProfile(null);
-    }
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const getInitialSession = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!isMounted) return;
-
-        if (session?.user) {
-          setUser(session.user);
-          await fetchProfile(session.user.id);
-        } else {
-          setUser(null);
-          setProfile(null);
-        }
-      } catch (e) {
-        console.error("Error getting initial session:", e);
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    getInitialSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!isMounted) return;
-
-      if (session?.user) {
-        setUser(session.user);
-        await fetchProfile(session.user.id);
-      } else {
-        setUser(null);
-        setProfile(null);
-      }
-      setLoading(false);
-    });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  }, [supabase]);
-
-  const isAdmin = profile?.role === "admin";
-  const isEditor = profile?.role === "editor" || isAdmin;
-
   return (
-    <UserContext.Provider value={{ user, profile, isAdmin, isEditor, supabase, loading }}>
+    <UserContext.Provider
+      value={{
+        user: defaultUser,
+        profile: defaultProfile,
+        isAdmin: true,
+        isEditor: true,
+        loading: false,
+      }}
+    >
       {children}
     </UserContext.Provider>
   );

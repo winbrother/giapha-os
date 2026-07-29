@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { getTodayLunar } from "@/utils/dateHelpers";
 import { computeEvents, FamilyEvent } from "@/utils/eventHelpers";
 import { useUser } from "@/components/UserProvider";
+import { postgrestClient } from "@/lib/postgrest";
 import {
   ArrowRight,
   BarChart2,
@@ -43,7 +44,7 @@ const eventTypeConfig = {
 };
 
 export default function DashboardPage() {
-  const { isAdmin, supabase } = useUser();
+  const { isAdmin } = useUser();
   const [loading, setLoading] = useState(true);
   const [upcomingEvents, setUpcomingEvents] = useState<FamilyEvent[]>([]);
 
@@ -51,13 +52,13 @@ export default function DashboardPage() {
     const fetchData = async () => {
       try {
         /* ── Fetch events data ────────────────────────────────────────── */
-        const { data: persons } = await supabase
+        const { data: persons } = await postgrestClient
           .from("persons")
           .select(
             "id, full_name, birth_year, birth_month, birth_day, death_year, death_month, death_day, death_lunar_year, death_lunar_month, death_lunar_day, is_deceased",
           );
 
-        const { data: customEvents } = await supabase
+        const { data: customEvents } = await postgrestClient
           .from("custom_events")
           .select("id, name, content, event_date, location, created_by");
 
@@ -74,7 +75,7 @@ export default function DashboardPage() {
     };
 
     fetchData();
-  }, [supabase]);
+  }, []);
 
   const lunar = getTodayLunar();
 
