@@ -1,7 +1,7 @@
 "use client";
 
 import { Person } from "@/types";
-import { getAvatarBg } from "@/utils/styleHelprs";
+import { getAvatarBg } from "@/utils/styleHelpers";
 
 import { useMemberListView } from "@/context/MemberListContext";
 import DefaultAvatar from "./DefaultAvatar";

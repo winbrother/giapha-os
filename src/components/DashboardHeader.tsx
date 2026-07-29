@@ -1,5 +1,4 @@
 import config from "@/config";
-import HeaderMenu from "@/components/HeaderMenu";
 import { Link } from "react-router-dom";
 
 export default function DashboardHeader() {
@@ -22,9 +21,6 @@ export default function DashboardHeader() {
               {config.siteName}
             </h1>
           </Link>
-        </div>
-        <div className="flex items-center gap-4">
-          <HeaderMenu />
         </div>
       </div>
     </header>

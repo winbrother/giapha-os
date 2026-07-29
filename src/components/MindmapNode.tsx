@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { memo, useState } from "react";
 import DefaultAvatar from "./DefaultAvatar";
 
-import { getAvatarBg } from "@/utils/styleHelprs";
+import { getAvatarBg } from "@/utils/styleHelpers";
 import { AdjacencyLists, getFilteredTreeData } from "@/utils/treeHelpers";
 
 export interface MindmapContextData {

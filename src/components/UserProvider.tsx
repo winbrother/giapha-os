@@ -1,8 +1,7 @@
 "use client";
 
-import { postgrestClient } from "@/lib/postgrest";
 import { Profile } from "@/types";
-import { createContext, useContext, ReactNode, useMemo } from "react";
+import { createContext, useContext, ReactNode } from "react";
 
 interface UserState {
   user: { id: string; email: string };

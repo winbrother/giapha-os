@@ -1,7 +1,7 @@
 "use client";
 
 import { computeKinship } from "@/utils/kinshipHelpers";
-import { getAvatarBg } from "@/utils/styleHelprs";
+import { getAvatarBg } from "@/utils/styleHelpers";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeftRight,

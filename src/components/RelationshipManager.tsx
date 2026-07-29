@@ -3,7 +3,7 @@
 import { MemberListContext, useMemberListView } from "@/context/MemberListContext";
 import { Person, RelationshipType } from "@/types";
 import { formatDisplayDate } from "@/utils/dateHelpers";
-import { getAvatarBg } from "@/utils/styleHelprs";
+import { getAvatarBg } from "@/utils/styleHelpers";
 import { postgrestClient } from "@/lib/postgrest";
 import { useNavigate } from "react-router-dom";
 import { useCallback, useContext, useEffect, useState } from "react";
@@ -38,6 +38,8 @@ export default function RelationshipManager({
   isAdmin,
   canEdit = false,
   onStatsLoaded,
+  onRefresh,
+}: RelationshipManagerProps) {
   const memberListContext = useContext(MemberListContext);
   const { setMemberModalId } = useMemberListView();
   const navigate = useNavigate();
