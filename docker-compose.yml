@@ -11,20 +11,20 @@ services:
     ports:
       - "3000:3000"
     restart: always
-    networks:
-      - adamas-net
+    # networks:
+    #   - adamas-net
 
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
+#   web:
+#     build:
+#       context: .
+#       dockerfile: Dockerfile
 
-    container_name: web
-    ports:
-      - "8080:80"
-    restart: always
-    networks:
-      - adamas-net
+#     container_name: web
+#     ports:
+#       - "8080:80"
+#     restart: always
+#     networks:
+#       - adamas-net
 
-networks:
-  adamas-net:
+# networks:
+#   adamas-net:

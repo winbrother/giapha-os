@@ -1,6 +1,6 @@
 "use client";
 
-import { uploadGalleryImage } from "@/utils/galleryStorage";
+import { uploadGalleryImage } from "@/utils/storage";
 import { postgrestClient } from "@/lib/postgrest";
 import { X, UploadCloud, Loader2 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";

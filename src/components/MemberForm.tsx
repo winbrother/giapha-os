@@ -2,10 +2,13 @@
 
 import { Gender, Person } from "@/types";
 import { postgrestClient } from "@/lib/postgrest";
+import { uploadAvatarImage } from "@/utils/storage";
+import AvatarCropModal from "@/components/modal/AvatarCropModal";
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import {
   AlertCircle,
   Briefcase,
+  Crop,
   Image as ImageIcon,
   Loader2,
   Lock,
@@ -92,6 +95,8 @@ export default function MemberForm({
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
     initialData?.avatar_url || null,
   );
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
 
   const [note, setNote] = useState(initialData?.note || "");
 
@@ -346,25 +351,27 @@ export default function MemberForm({
         if (updateError) throw updateError;
       }
 
-      // 2. Handle Avatar Upload if a new file is selected (now we have currentPersonId)
+      // 2. Handle Avatar Upload if a new file is selected (using currentPersonId as filename)
       if (avatarFile && currentPersonId) {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = (e) => reject(e);
-          reader.readAsDataURL(avatarFile);
-        });
+        const { url: uploadedUrl, error: uploadError } = await uploadAvatarImage(
+          avatarFile,
+          currentPersonId
+        );
 
-        currentAvatarUrl = dataUrl;
+        if (uploadError) {
+          console.error("Error uploading avatar:", uploadError);
+        } else if (uploadedUrl) {
+          currentAvatarUrl = uploadedUrl;
 
-        // Update the person with the new avatar URL
-        const { error: updateAvatarError } = await postgrestClient
-          .from("persons")
-          .update({ avatar_url: currentAvatarUrl })
-          .eq("id", currentPersonId);
+          // Update the person with the new avatar URL
+          const { error: updateAvatarError } = await postgrestClient
+            .from("persons")
+            .update({ avatar_url: currentAvatarUrl })
+            .eq("id", currentPersonId);
 
-        if (updateAvatarError) {
-          console.error("Error updating avatar URL:", updateAvatarError);
+          if (updateAvatarError) {
+            console.error("Error updating avatar URL:", updateAvatarError);
+          }
         }
       }
 
@@ -582,33 +589,49 @@ export default function MemberForm({
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
-                          setAvatarFile(file);
-                          setAvatarPreview(URL.createObjectURL(file));
+                          const url = URL.createObjectURL(file);
+                          setCropImageSrc(url);
+                          setIsCropModalOpen(true);
+                          e.target.value = "";
                         }
                       }}
-                      className="absolute inset-0 w-full h-full opacity-0"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     />
                     <button
                       type="button"
                       className="flex items-center gap-2 text-sm font-medium px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200/50 hover:bg-amber-100 hover:border-amber-300 transition-colors rounded-lg"
                     >
                       <ImageIcon className="size-4" />
-                      Chọn ảnh mới
+                      {avatarPreview ? "Thay ảnh khác" : "Chọn ảnh mới"}
                     </button>
                   </div>
                   {avatarPreview && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAvatarUrl("");
-                        setAvatarFile(null);
-                        setAvatarPreview(null);
-                      }}
-                      className="flex items-center gap-2 text-sm text-rose-600 hover:text-rose-700 font-medium px-4 py-2 border border-rose-200 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors"
-                    >
-                      <Trash2 className="size-4" />
-                      Xóa ảnh
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCropImageSrc(avatarPreview);
+                          setIsCropModalOpen(true);
+                        }}
+                        className="flex items-center gap-2 text-sm text-stone-700 hover:text-stone-900 font-medium px-4 py-2 border border-stone-200 rounded-lg bg-stone-100 hover:bg-stone-200 transition-colors"
+                      >
+                        <Crop className="size-4 text-amber-600" />
+                        Chỉnh / Cắt ảnh
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAvatarUrl("");
+                          setAvatarFile(null);
+                          setAvatarPreview(null);
+                        }}
+                        className="flex items-center gap-2 text-sm text-rose-600 hover:text-rose-700 font-medium px-4 py-2 border border-rose-200 rounded-lg bg-rose-50 hover:bg-rose-100 transition-colors"
+                      >
+                        <Trash2 className="size-4" />
+                        Xóa ảnh
+                      </button>
+                    </>
                   )}
                 </div>
                 <p className="mt-2.5 text-xs text-stone-500 flex items-center gap-1.5">
@@ -927,6 +950,16 @@ export default function MemberForm({
               : "Thêm thành viên"}
         </button>
       </motion.div>
+
+      <AvatarCropModal
+        isOpen={isCropModalOpen}
+        imageSrc={cropImageSrc}
+        onClose={() => setIsCropModalOpen(false)}
+        onCropComplete={(croppedFile, croppedPreviewUrl) => {
+          setAvatarFile(croppedFile);
+          setAvatarPreview(croppedPreviewUrl);
+        }}
+      />
     </form>
   );
 }
