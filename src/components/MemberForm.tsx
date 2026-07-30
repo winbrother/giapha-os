@@ -39,6 +39,7 @@ export default function MemberForm({
   onSuccess,
   onCancel,
 }: MemberFormProps) {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

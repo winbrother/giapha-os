@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Download, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { postgrestClient } from "@/lib/postgrest";
+import PersonSelector from "./PersonSelector";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
