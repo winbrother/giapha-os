@@ -361,6 +361,7 @@ export default function MemberForm({
 
         if (uploadError) {
           console.error("Error uploading avatar:", uploadError);
+          throw uploadError;
         } else if (uploadedUrl) {
           currentAvatarUrl = uploadedUrl;
 

@@ -102,7 +102,7 @@ export default function UploadModal({
       if (file) {
         const { url, error: uploadError } = await uploadGalleryImage(file);
         if (uploadError || !url) {
-          throw new Error("Lỗi khi tải ảnh lên. Vui lòng thử lại.");
+          throw new Error(uploadError?.message || "Lỗi khi tải ảnh lên S3.");
         }
         finalUrl = url;
       }

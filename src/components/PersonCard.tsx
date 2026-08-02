@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Person } from "@/types";
 import { getAvatarBg } from "@/utils/styleHelpers";
 
@@ -13,6 +14,7 @@ interface PersonCardProps {
 
 export default function PersonCard({ person }: PersonCardProps) {
   const { setMemberModalId } = useMemberListView();
+  const [imgError, setImgError] = useState(false);
 
   const isDeceased = person.is_deceased;
 
@@ -39,13 +41,14 @@ export default function PersonCard({ person }: PersonCardProps) {
             className={`size-14 sm:size-16 rounded-full flex items-center justify-center text-xl font-bold text-white overflow-hidden shrink-0 shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105
             ${getAvatarBg(person.gender)}`}
           >
-            {person.avatar_url ? (
+            {person.avatar_url && !imgError ? (
               <img
                 src={person.avatar_url}
-                alt={person.full_name}
+                alt=""
                 width={32}
                 height={32}
                 className="h-full w-full object-cover"
+                onError={() => setImgError(true)}
               />
             ) : (
               <DefaultAvatar gender={person.gender} size={32} />

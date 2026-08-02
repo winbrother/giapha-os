@@ -1,6 +1,6 @@
 {
   "name": "giapha-os",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
     "@vitejs/plugin-react": "^6.0.2",
     "d3": "^7.9.0",
     "dayjs": "^1.11.21",

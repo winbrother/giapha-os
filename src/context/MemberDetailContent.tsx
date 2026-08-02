@@ -41,6 +41,7 @@ export default function MemberDetailContent({
   canEdit = false,
 }: MemberDetailContentProps) {
   const [isNoteExpanded, setIsNoteExpanded] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const [relStats, setRelStats] = useState<{
     biologicalChildren: number;
     maleBiologicalChildren: number;
@@ -125,11 +126,12 @@ export default function MemberDetailContent({
                   : "bg-linear-to-br from-stone-400 to-stone-600"
               }`}
           >
-            {person.avatar_url ? (
+            {person.avatar_url && !imgError ? (
               <img
                 src={person.avatar_url}
-                alt={person.full_name}
+                alt=""
                 className="h-full w-full object-cover"
+                onError={() => setImgError(true)}
               />
             ) : (
               <DefaultAvatar gender={person.gender} size={128} />
